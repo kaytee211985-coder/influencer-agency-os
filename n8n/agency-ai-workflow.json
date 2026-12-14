@@ -13,7 +13,7 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        240,
+        220,
         300
       ],
       "webhookId": "agency-ai"
@@ -33,8 +33,18 @@
               "type": "string"
             },
             {
+              "name": "api_url",
+              "value": "https://api.openai.com/v1/chat/completions",
+              "type": "string"
+            },
+            {
+              "name": "model",
+              "value": "gpt-4o-mini",
+              "type": "string"
+            },
+            {
               "name": "system_prompt",
-              "value": "You are an assistant for an influencer marketing agency. Use only supplied facts, clearly label estimates, do not invent contact details, and return concise actionable JSON.",
+              "value": "You assist an influencer marketing agency. Use only supplied facts, label estimates, never invent contact details, and return concise actionable recommendations.",
               "type": "string"
             }
           ]
@@ -42,25 +52,23 @@
         "options": {}
       },
       "id": "normalize",
-      "name": "Normalize Request",
+      "name": "Normalize Request - configure URL and model here",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        460,
+        440,
         300
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.AI_BASE_URL || 'https://api.openai.com/v1/chat/completions' }}",
+        "url": "={{ $json.api_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
-            {
-              "name": "Authorization",
-              "value": "={{ 'Bearer ' + $env.AI_API_KEY }}"
-            },
             {
               "name": "Content-Type",
               "value": "application/json"
@@ -70,7 +78,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/json",
-        "body": "={{ JSON.stringify({model:$env.AI_MODEL || 'gpt-4o-mini',messages:[{role:'system',content:$json.system_prompt},{role:'user',content:'Task: '+$json.task+'\\\\nInput: '+$json.input}],temperature:0.3}) }}",
+        "body": "={{ JSON.stringify({model:$json.model,messages:[{role:'system',content:$json.system_prompt},{role:'user',content:'Task: '+$json.task+'\\nInput: '+$json.input}],temperature:0.3}) }}",
         "options": {}
       },
       "id": "ai-http",
@@ -103,14 +111,14 @@
       "main": [
         [
           {
-            "node": "Normalize Request",
+            "node": "Normalize Request - configure URL and model here",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize Request": {
+    "Normalize Request - configure URL and model here": {
       "main": [
         [
           {
@@ -137,5 +145,5 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "agency-ai-v1"
+  "versionId": "agency-ai-v2"
 }
