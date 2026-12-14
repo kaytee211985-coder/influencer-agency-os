@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "agency-ai": {
+      "verify_jwt": true
+    }
+  }
+}
