@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Influencer Agency OS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#172033;font:16px system-ui,Arial}header{background:#172033;color:white;padding:22px}main{max-width:720px;margin:22px auto;padding:0 14px}.card{background:white;border:1px solid #e1e6ef;border-radius:14px;padding:18px;margin:14px 0}h1{font-size:21px;margin:0}h2{font-size:18px;margin:0 0 12px}input,button{width:100%;padding:13px;margin:6px 0;border-radius:9px;font:inherit}input{border:1px solid #cbd5e1}button{border:0;background:#4059d8;color:white;font-weight:700}button.alt{background:#e9edff;color:#263b9c}.muted{color:#64748b;font-size:13px}#dashboard{display:none}#message{white-space:pre-wrap;color:#b42318;font-size:13px}
+</style>
+</head>
+<body>
+<header><h1>Influencer Agency OS</h1><div class="muted" style="color:#cbd5e1">Your creator campaign workspace</div></header>
+<main>
+<section id="auth" class="card">
+<h2>Sign in or create your agency account</h2>
+<input id="email" type="email" placeholder="Email address" autocomplete="email">
+<input id="password" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">
+<button id="signup">Create account</button><button id="signin" class="alt">Sign in</button>
+<p id="message"></p>
+</section>
+<section id="dashboard">
+<div class="card"><h2>Agency dashboard</h2><p id="who" class="muted"></p><button id="logout" class="alt">Sign out</button></div>
+<div class="card"><h2>Add a client</h2><input id="company" placeholder="Company name"><input id="contact" placeholder="Contact name (optional)"><input id="clientEmail" type="email" placeholder="Contact email (optional)"><button id="save">Save client</button></div>
+<div class="card"><h2>Your clients</h2><div id="clients" class="muted">Loading…</div></div>
+</section>
+</main>
+<script>
+const SUPABASE_URL="PASTE_YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY="PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY";
+const msg=document.getElementById("message");
+let client,user;
+function showError(e){msg.textContent=e?.message||String(e)}
+function show(userData){user=userData;document.getElementById("auth").style.display="none";document.getElementById("dashboard").style.display="block";document.getElementById("who").textContent=user.email||"";loadClients()}
+function signedOut(){document.getElementById("dashboard").style.display="none";document.getElementById("auth").style.display="block"}
+async function auth(mode){msg.textContent="";const email=document.getElementById("email").value.trim(),password=document.getElementById("password").value;if(!email||password.length<6){msg.textContent="Enter a valid email and a password of at least 6 characters.";return}const r=mode==="signup"?await client.auth.signUp({email,password}):await client.auth.signInWithPassword({email,password});if(r.error)return showError(r.error);if(mode==="signup"&&!r.data.session){msg.textContent="Account created. Check your email to confirm it, then sign in.";return}if(r.data.user)show(r.data.user)}
+async function loadClients(){const box=document.getElementById("clients");box.textContent="Loading…";const r=await client.from("clients").select("company_name,contact_name,email,created_at").order("created_at",{ascending:false});if(r.error){box.textContent="Database error: "+r.error.message;return}box.replaceChildren();if(!r.data.length){box.textContent="No clients yet. Add your first client above.";return}r.data.forEach(x=>{const p=document.createElement("p");p.textContent=x.company_name+(x.contact_name?" — "+x.contact_name:"")+(x.email?" · "+x.email:"");box.append(p)})}
+document.getElementById("signup").onclick=()=>auth("signup");document.getElementById("signin").onclick=()=>auth("signin");
+document.getElementById("logout").onclick=async()=>{await client.auth.signOut();signedOut()};
+document.getElementById("save").onclick=async()=>{const company=document.getElementById("company").value.trim();if(!company){alert("Enter a company name.");return}const r=await client.from("clients").insert({owner_id:user.id,company_name:company,contact_name:document.getElementById("contact").value.trim()||null,email:document.getElementById("clientEmail").value.trim()||null});if(r.error){alert(r.error.message);return}document.getElementById("company").value="";document.getElementById("contact").value="";document.getElementById("clientEmail").value="";await loadClients()};
+function start(){if(SUPABASE_URL.startsWith("PASTE_")||SUPABASE_KEY.startsWith("PASTE_")){msg.textContent="Setup required: replace SUPABASE_URL and SUPABASE_KEY in this file with your project's URL and publishable key.";return}client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);client.auth.getSession().then(({data})=>{if(data.session)show(data.session.user)});client.auth.onAuthStateChange((_event,session)=>{if(session)show(session.user);else signedOut()})}
+start();
+</script>
+</body>
+</html>
