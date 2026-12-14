@@ -1,0 +1,141 @@
+{
+  "name": "Influencer Agency OS - AI Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agency-ai",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-ai",
+      "name": "AI Request Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "agency-ai"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "task",
+              "value": "={{ $json.body.task || 'prospect_research' }}",
+              "type": "string"
+            },
+            {
+              "name": "input",
+              "value": "={{ JSON.stringify($json.body.input || {}) }}",
+              "type": "string"
+            },
+            {
+              "name": "system_prompt",
+              "value": "You are an assistant for an influencer marketing agency. Use only supplied facts, clearly label estimates, do not invent contact details, and return concise actionable JSON.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "normalize",
+      "name": "Normalize Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.AI_BASE_URL || 'https://api.openai.com/v1/chat/completions' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $env.AI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({model:$env.AI_MODEL || 'gpt-4o-mini',messages:[{role:'system',content:$json.system_prompt},{role:'user',content:'Task: '+$json.task+'\\\\nInput: '+$json.input}],temperature:0.3}) }}",
+        "options": {}
+      },
+      "id": "ai-http",
+      "name": "Provider-independent AI HTTP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Return AI Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "AI Request Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Request": {
+      "main": [
+        [
+          {
+            "node": "Provider-independent AI HTTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Provider-independent AI HTTP": {
+      "main": [
+        [
+          {
+            "node": "Return AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "agency-ai-v1"
+}
